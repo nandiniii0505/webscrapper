@@ -2,6 +2,8 @@
 
 A full-stack **MERN** (MongoDB, Express, React, Node.js) web scraping application that lets authenticated users fetch public web pages, extract structured HTML content, inspect results across organized tabs, and manage a persistent archive of scraped records.
 
+**Live App**: https://webscrapper-bhdn.onrender.com/
+
 ---
 
 ## Table of Contents
@@ -14,6 +16,7 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) web scraping applicatio
 - [Backend API Reference](#backend-api-reference)
 - [Frontend Architecture](#frontend-architecture)
 - [Local Setup & Running](#local-setup--running)
+- [Deployment (Render Web Service)](#deployment-render-web-service)
 - [Available Scripts](#available-scripts)
 - [Security & Git Notes](#security--git-notes)
 
@@ -52,6 +55,7 @@ A full-stack **MERN** (MongoDB, Express, React, Node.js) web scraping applicatio
 ```text
 .
 ├── README.md
+├── package.json                    # Root build & start scripts for single-service Render deployment
 ├── backend/
 │   ├── .env                        # Local environment variables (gitignored)
 │   ├── .gitignore                  # Excludes node_modules/, .env, logs
@@ -160,7 +164,8 @@ Configured in `backend/config/db.js` to connect to MongoDB Atlas using `process.
 Base URL (local default): `http://localhost:5050` (configured via `PORT` in `backend/.env`).
 
 ### Health Check
-- `GET /` → Returns `200 OK` with `"Working"`.
+- `GET /api/health` → Returns `200 OK` with `{"status":"ok"}`.
+- `GET /` → Serves `frontend/dist/index.html` when built (or `"Working"` if no frontend build exists).
 
 ### Authentication (`/api/auth`)
 
@@ -188,7 +193,7 @@ All scraper endpoints require the header `Authorization: Bearer <token>` (verifi
   - Protected routes (wrapped in `ProtectedRoute`): `/scrape`, `/history`, `/history/:id`
   - Fallback: `*` → `NotFoundPage`
 - **API Client (`frontend/src/services/api.js`)**:
-  - Reads `import.meta.env.VITE_API_URL` (falls back to `http://localhost:5000/api` if unset).
+  - Reads `import.meta.env.VITE_API_URL?.trim() || '/api'` so production requests use same-origin `/api` paths, while `frontend/vite.config.js` proxies `/api` to `http://localhost:5050` during local `vite dev`.
   - Automatically attaches `Authorization: Bearer <token>` from `localStorage` (`webscraper_token`).
   - Clears session via `unauthorizedHandler` when the backend responds with `401`.
 - **Inspector (`frontend/src/components/ScrapedInspector.jsx`)**:
@@ -229,13 +234,8 @@ MongoDB connected (database: webscraper)
 Server is started on port 5050
 ```
 
-### 3. Configure Frontend Environment & Start Dev Server
-Create `frontend/.env.local` (matching your backend port):
-```env
-VITE_API_URL=http://localhost:5050/api
-```
-
-Install dependencies and start Vite:
+### 3. Start Frontend Dev Server (Optional for Local Hot Reload)
+Vite's dev server proxies `/api` requests to `http://localhost:5050` automatically via `frontend/vite.config.js`:
 ```bash
 cd ../frontend
 npm install
@@ -243,9 +243,35 @@ npm run dev
 ```
 Open **http://localhost:5173/** in your browser.
 
+Or build and serve both frontend and backend together from the repository root:
+```bash
+npm run build
+npm start
+```
+
+---
+
+## Deployment (Render Web Service)
+
+The application is deployed as a single **Render Web Service** (Express serves both `/api/*` and the production React build from `frontend/dist/`):
+
+- **Live URL**: https://webscrapper-bhdn.onrender.com/
+- **Root Directory**: *(repository root)*
+- **Build Command**: `npm run build`
+- **Start Command**: `npm start`
+- **Required Environment Variables**:
+  - `MONGO_URI` — MongoDB Atlas connection string
+  - `JWT_SECRET` — Production JWT signing secret
+
+*(Note: Render injects `PORT` automatically, and `backend/index.js` binds to `process.env.PORT` on host `0.0.0.0`.)*
+
 ---
 
 ## Available Scripts
+
+### Root (`package.json`)
+- `npm run build` — Installs backend & frontend dependencies (`--include=dev`) and builds `frontend/dist/`
+- `npm start` — Starts the backend server (`npm --prefix backend start`), which also serves `frontend/dist/`
 
 ### Backend (`backend/package.json`)
 - `npm start` — Run the Express server with Node (`node index.js`)
