@@ -1,7 +1,6 @@
 import axios from 'axios'
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.trim() || 'http://localhost:5000/api'
+const API_BASE_URL = import.meta.env.VITE_API_URL?.trim() || '/api'
 
 const TOKEN_STORAGE_KEY = 'webscraper_token'
 const USER_STORAGE_KEY = 'webscraper_user'
@@ -78,7 +77,7 @@ export function extractErrorMessage(error, fallbackMessage) {
     return error.response.data.message
   }
   if (error.code === 'ERR_NETWORK') {
-    return 'Cannot reach the API server. Verify the backend is running on port 5000.'
+    return 'Cannot reach the API server. Please verify the backend is running.'
   }
   return error.message || fallbackMessage
 }
